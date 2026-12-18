@@ -28,13 +28,21 @@ python run_analysis.py
 python -m unittest -v
 ```
 
-To run the same analysis on a PaySim CSV downloaded independently:
+To run the same analysis on a PaySim CSV or its original single-CSV ZIP downloaded independently:
 
 ```sh
-python run_analysis.py /path/to/PaySim.csv --lower 1000 --upper 2000
+python run_analysis.py /path/to/PaySim.zip --lower 1000 --upper 2000 --split-step 595
 ```
 
-The amounts above are arbitrary teaching settings in the dataset's units, not Australian-dollar or production thresholds. For a full dataset use realistic analyst-defined candidate settings and assess them on a separate holdout period. The script loads only the selected amount and fraud label columns into SQLite; memory use increases with input size. The full PaySim CSV is not bundled and has not been run in this draft.
+The amounts above are arbitrary teaching settings in the dataset's units, not Australian-dollar or production thresholds. The optional split puts transactions with step < 595 in the earlier period and step >= 595 in the later period. The cutoff is an illustrative preselected example, not a validated optimal split. Choose the candidate thresholds using earlier data only, then lock them before inspecting later results. No fitting or automatic tuning is performed. A split must contain transactions in both periods. Only the relevant amount, fraud label and period are loaded into temporary on-disk SQLite, in batches of 10,000. ZIP data is streamed without extraction.
+
+## Validation
+
+- Seven unit tests cover exact fixture counts, no alerts, no fraud, invalid input, chronological separation, ZIP parity and invalid split input.
+- Scale test: 6,362,620 **independently generated synthetic rows** (same row count as the published PaySim dataset). All transaction, alert, true positive, false positive and false negative counts for both thresholds and periods matched a separate Python implementation. One local run was about 28 seconds (including independent verification, excluding fixture creation), peak Python process RSS about 18 MiB. Timing and memory vary by machine.
+- The full original PaySim CSV has **not** been downloaded or evaluated. The scale test validates software correctness and resource use, not fraud detection effectiveness.
+
+Reproduce the optional scale test with `PAYSIM_SCALE_TEST=1 python -m unittest -v` on macOS/Linux, or set the same environment variable before running tests on Windows.
 
 ## Read the SQL in four steps
 
